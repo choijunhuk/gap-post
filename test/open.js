@@ -1,0 +1,12 @@
+// npm run open: 답이 하나로 굳지 않는지 잰다. 어제의 문이 오늘도 통하는지, 늘 나오는 문이 있는지, 늘 옳은 고르기가 있는지
+import { QUIRKS, belt, board, close, dayOf, newRun, offers, pick, random, run } from "../src/rules.js";
+import { best, coming, guesses, play, worth } from "./bots.js";
+const N = +(process.argv[2] ?? 30), out = {}, doors = {}, sets = new Set(); let days = 0, fall = 0, still = 0, ways = 0, twice = 0, m = 0;
+for (let k = 0; k < N; k++) { const rnd = random(k); let r = newRun(k * 29 + 7, 4), old = null; for (let d = 0; d < 8; d++) {
+  const belts = guesses(r, coming(r)), all = best(r, belts), top = all[0], near = all.filter((x) => x.v >= top.v - 1.5), kind = new Set(near.map((x) => x.g.map((y) => y.ask + y.v + y.act).sort().join())); ways += kind.size; days++;
+  if (old) { const v = worth(r, old, belts); fall += top.v - v; if (top.v - v < 3) still++; m++; } if (old && JSON.stringify(old) === JSON.stringify(top.g)) twice++; old = top.g; for (const n of new Set(top.g.filter((x) => x.act !== "pass").map((x) => x.ask + " " + x.act))) doors[n] = (doors[n] ?? 0) + 1; sets.add(JSON.stringify(top.g.map((x) => [x.ask, x.v, x.act])));
+  r = { ...r, gates: top.g }; const t = belt(r), x = run(board(r), t.boxes, t.day); r = close({ ...r, bulbs: 16 }, t, x); const o = offers(r); if (o.length) r = pick(r, o[Math.floor(rnd() * o.length)]); } }
+console.log(`${days}일. 가장 좋은 문 묶음의 가짓수 ${sets.size}. 비슷하게 좋은 묶음이 하루 평균 ${(ways / days).toFixed(1)}가지.\n어제의 가장 좋은 문을 그대로 두면 오늘의 최선보다 평균 ${(fall / m).toFixed(1)}점 낮다. 그대로 두어도 되는 날 ${(still / m * 100).toFixed(0)}%, 최선이 어제와 똑같은 날 ${(twice / m * 100).toFixed(0)}%.`);
+console.table(Object.fromEntries(Object.entries(doors).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => [k, `${(v / days * 100).toFixed(0)}% 의 날`])));
+for (const like of ["ask", "quirk", "hammer", "letter", "curtain", "bulbs", "아무거나"]) { const all = Array.from({ length: N }, (_, i) => play("영리", i * 17 + 3, 4, (o, rnd) => o.find((x) => x.kind === like) ?? o[Math.floor(rnd() * o.length)])); out[like] = { "끝까지 간 판": `${(all.filter((x) => x.won).length / N * 100).toFixed(0)}%`, "남은 전구": (all.reduce((s, x) => s + x.r.bulbs, 0) / N).toFixed(1) }; } console.log("늘 이것을 고르면"); console.table(out);
+const crew = {}; for (let i = 0; i < N * 3; i++) for (const d of play("어림", i * 13 + 1, 4).days) for (const s of d.sends) { const c = (crew[s.who] ??= { n: 0, l: 0 }); c.n++; c.l += d.x.leaked / d.sends.length; } console.log("밀수꾼마다 하루에 새는 병"); console.table(Object.fromEntries(Object.entries(crew).map(([k, c]) => [k, (c.l / c.n).toFixed(1)])));

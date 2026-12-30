@@ -1,0 +1,30 @@
+// 소리: 녹음 파일 없이 WebAudio로 만든다
+const KEY = "gap-post-sound";
+export function makeSound() {
+  const set = { volume: .7, mute: false }; try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) ?? {}); } catch {}
+  let ac, out, wet, noise, hum, timer = 0, beat = 0, at = 0, busy = 0; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch {} }, mix = () => ac && out.gain.setTargetAtTime(set.mute ? 0 : set.volume ** 1.6, ac.currentTime, .05);
+  function wake() {
+    if (ac) { if (ac.state === "suspended" && !document.hidden) ac.resume(); return; }
+    try {
+      ac = new AudioContext(); const press = ac.createDynamicsCompressor(); press.connect(ac.destination); out = ac.createGain(); out.gain.value = 0; out.connect(press);
+      const n = ac.sampleRate * 2, d = (noise = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const ir = ac.createBuffer(2, ac.sampleRate * 1.6, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / q.length) ** 3.2; } const conv = ac.createConvolver(); conv.buffer = ir; wet = ac.createGain(); wet.gain.value = .5; wet.connect(conv).connect(out);
+      const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 190; hum = ac.createGain(); hum.gain.value = 0; s.connect(f).connect(hum).connect(out); s.start(); mix(); at = ac.currentTime + .2; timer = setInterval(music, 90);
+    } catch { ac = null; }
+  }
+  const env = (t, vol, a, long, send) => { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + long); g.connect(out); if (send) { const e = ac.createGain(); e.gain.value = send; g.connect(e).connect(wet); } return g; };
+  const tone = (f, { t = 0, vol = .1, long = .3, type = "sine", slide = 1, a = .004, send = .3 } = {}) => { if (!ac || set.mute) return; t += ac.currentTime; const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f * slide), t + long); o.connect(env(t, vol, a, long, send)); o.start(t); o.stop(t + long + .1); };
+  const hiss = (f, { t = 0, vol = .1, long = .1, q = 1, type = "bandpass", end = 0, send = .1 } = {}) => { if (!ac || set.mute) return; t += ac.currentTime; const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = noise; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (end) b.frequency.exponentialRampToValueAtTime(end, t + long); s.connect(b).connect(env(t, vol, .003, long, send)); s.start(t, Math.random()); s.stop(t + long + .1); };
+  // 역의 오후 같은 세 박자. 낮은 줄, 두 번의 짧은 화음, 드문드문 비브라폰
+  const CH = [[146.83, 220, 277.18, 329.63], [123.47, 185, 246.94, 293.66], [164.81, 196, 246.94, 293.66], [110, 196, 277.18, 329.63]], TUNE = [0, , 2, , 3, , 1, , , 2, , , 3, 2, , , , 1, , , 2, , 3, ,];
+  function music() { if (!ac || ac.state !== "running") return; if (at < ac.currentTime - .5) at = ac.currentTime + .05; while (at < ac.currentTime + .3) { const c = CH[Math.floor(beat / 6) % 4], b = beat % 3, t = at - ac.currentTime; if (b === 0) tone(c[0] / (beat % 6 ? 1.5 : 2) * (beat % 6 ? 1 : 1), { t, vol: .1, long: .42, type: "triangle", send: .1 }); else for (const f of c.slice(1)) tone(f, { t, vol: .022, long: .12, type: "triangle", send: .2 }); const n = TUNE[beat % 24]; if (n !== undefined && Math.floor(beat / 24) % 2 === 0) tone(c[n] * 2, { t: t + (b === 2 ? .1 : 0), vol: .045, long: 1.1, send: .7 }); if (busy && b) hiss(7000, { t, vol: .018, long: .03 }); beat++; at += busy ? .27 : .33; } }
+  const fx = {
+    tap: () => tone(620, { vol: .05, long: .05, type: "triangle" }), pick: () => { tone(392, { vol: .07, long: .09, type: "triangle" }); tone(587, { t: .05, vol: .06, long: .12, type: "triangle" }); },
+    start: () => { hiss(300, { vol: .3, long: .25, type: "lowpass" }); tone(110, { vol: .16, long: .5, type: "sawtooth", slide: 1.5 }); tone(1175, { t: .1, vol: .08, long: .8, send: .7 }); }, drop: () => tone(150, { vol: .05, long: .07, slide: .6 }),
+    gate: (act) => { hiss(1800, { vol: .1, long: .04 }); tone({ open: 494, pass: 659, back: 330 }[act], { vol: .05, long: .13, type: "square", send: .2 }); }, full: () => { tone(196, { vol: .08, long: .16, type: "square" }); tone(185, { t: .12, vol: .08, long: .2, type: "square" }); },
+    land: () => { tone(95, { vol: .22, long: .12, slide: .5 }); hiss(500, { vol: .12, long: .06, type: "lowpass" }); }, back: () => hiss(500, { vol: .13, long: .32, end: 2800, q: 2 }), pound: () => { tone(72, { vol: .4, long: .18, slide: .5 }); hiss(1200, { vol: .16, long: .07 }); }, good: () => tone(784, { vol: .035, long: .16 }),
+    caught: () => { hiss(3200, { vol: .14, long: .3, end: 700, q: 3 }); [523, 659, 988].forEach((f, i) => tone(f, { t: .05 + i * .07, vol: .08, long: .5, send: .7 })); }, leak: () => { hiss(5200, { vol: .24, long: .4, end: 400, q: 2 }); tone(220, { vol: .16, long: .5, type: "sawtooth", slide: .4 }); }, pop: () => { hiss(4200, { vol: .16, long: .05 }); tone(1500, { vol: .05, long: .06, slide: .4 }); },
+    arrive: () => { [294, 277, 349].forEach((f, i) => tone(f, { t: i * .13, vol: .08, long: .28, type: "triangle", send: .5 })); }, win: () => [392, 494, 587, 784, 988].forEach((f, i) => tone(f, { t: i * .11, vol: .09, long: .9, send: .8 })), lose: () => [330, 294, 262, 196].forEach((f, i) => tone(f, { t: i * .2, vol: .1, long: .7, type: "triangle", send: .6 })),
+  };
+  return { set, fx, wake, belt(v) { busy = v; if (ac) hum.gain.setTargetAtTime(v ? .22 : .0001, ac.currentTime, .3); }, toggle() { set.mute = !set.mute; save(); wake(); mix(); }, volume(v) { set.volume = v; set.mute = v === 0; save(); wake(); mix(); }, rest(on) { if (ac) on ? ac.suspend() : ac.resume(); }, stop() { clearInterval(timer); ac?.close(); ac = null; } };
+}
