@@ -58,3 +58,4 @@ h1, h2, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; } i, em 
 .due { margin: 0; font-size: 15px; font-weight: 700; color: #f6e3bd; } .slate p b { color: #ffd98a; }
 .bare .btn { filter: saturate(.35) brightness(.72); } .bare .sign.blank { box-shadow: 0 0 0 3px #ffd98a, 0 0 0 9px #ffd98a55, 0 6px 14px #0008; animation: call 1.5s ease-in-out infinite; } @keyframes call { 50% { box-shadow: 0 0 0 3px #ffd98a, 0 0 0 17px #ffd98a22, 0 6px 14px #0008; } }
 @media (prefers-reduced-motion: reduce) { .bare .sign.blank { animation: none; } } @media (max-width: 760px), (max-height: 520px) { .due { display: none; } }
+.bare .sign.blank > b { display: block; } .bare .sign.blank { grid-template-columns: auto auto; }
