@@ -20,12 +20,12 @@ export function stage(holder, { calm, touch }) {
   function size(under = drop) { drop = under; w = holder.clientWidth; h = holder.clientHeight; if (!w || !h) return; tall = w / h < .9; r.setPixelRatio(pr); r.setSize(w, h, false); if (comp) { comp.setPixelRatio(pr); comp.setSize(w, h); bloom.setSize(w * pr / 2, h * pr / 2); } cam.aspect = w / h; place(true); }
   function place(now) {
     const vis = Math.max(.4, 1 - drop / h);
-    if (tall) { cam.fov = 36; const d = Math.max(15, wide / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect)); from.set(pan + d * .42, 3 + d * .3, d * .88); aim.set(pan - .1, 2.7, 0); }
-    else { cam.fov = 28; const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(20 / (2 * t * cam.aspect), (h < 520 ? 9.2 : 8.6) / (2 * t * vis)); from.set(-.9, 3.6 + d * .16, d); aim.set(-.3, h < 520 ? 3.45 : 3.85, 0); }
+    if (tall) { cam.fov = 36; const d = Math.max(15, wide / (2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect)); from.set(pan + d * .42, 3 + d * .3, d * .88); aim.set(pan - .1, h < 620 ? 2.3 : 2.7, 0); }
+    else { cam.fov = 28; const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(20 / (2 * t * cam.aspect), (h < 520 ? 9.6 : 8.9) / (2 * t * vis)); from.set(-.9, 3.6 + d * .16, d); aim.set(-.3, h < 520 ? 3.35 : 3.7, 0); }
     cam.setViewOffset(w, h, 0, drop / 2, w, h); cam.updateProjectionMatrix(); if (now) { eye.copy(from); to.copy(aim); }
   }
   return {
-    r, scene, cam, spark, low, size, get tall() { return tall; }, get w() { return w; }, get h() { return h; }, get pr() { return pr; }, settle() { place(true); },
+    r, scene, cam, spark, low, size, get tall() { return tall; }, get w() { return w; }, get h() { return h; }, get pr() { return pr; }, settle() { zoom = shake = 0; place(true); },
     /** 폰 세로에서는 문을 세울 때 모든 문이 보이게 물러나고, 벨트가 돌면 다가가 따라간다 */
     pan(x, w = 9) { pan = x; wide = w; place(); }, jolt(k) { if (!calm) shake = Math.max(shake, k); },
     /** 큰 순간에 그 문 쪽으로 다가간다 */

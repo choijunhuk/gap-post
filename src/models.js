@@ -36,11 +36,11 @@ export function still(m) {
   for (const x of [-9.6, -3.1, 3.42, 9.9]) { put(g, round(.62, 24, .5, .1), m.cream, x, 12, wz + .15); put(g, round(.84, .5, .7, .08), m.brass, x, 3.45, wz + .2); put(g, round(.84, .8, .7, .08), m.deep, x, .4, wz + .2); }
   // 벨트의 몸통
   const x0 = X.in, x1 = X.out + .5, L = x1 - x0, cx = (x0 + x1) / 2, b = 1.02; for (const s of [-1, 1]) { put(g, round(L, .52, .15, .05), m.teal, cx, Y - .27, s * b); put(g, round(L, .08, .2, .03), m.brass, cx, Y + .02, s * b); } for (let x = x0 + .4; x < x1; x += 1.3) rivets(g, m, [[x, Y - .27, b + .08]], .06); for (let x = x0 + 1; x < x1; x += 3.25) for (const s of [-1, 1]) { put(g, cyl(.1, .1, Y - .4, 12), m.oldbrass, x, Y / 2 - .2, s * .7); put(g, cyl(.22, .27, .12, 16), m.dark, x, .06, s * .7); }
-  // 문마다: 문지기의 몸, 나팔관, 모루
+  // 문마다: 문지기의 몸, 나팔관
   for (const x of X.gate) {
     const k = new THREE.Group(); k.position.set(x, 0, 0); g.add(k); const z = Z.keeper - 1.62; put(k, round(2.1, 5.3, 1.1, .18, 4), m.teal, 0, 2.65, z); put(k, round(2.28, .3, 1.26, .08), m.brass, 0, .4, z); put(k, round(2.28, .22, 1.26, .08), m.brass, 0, 5.28, z); for (const s of [-1, 1]) put(k, round(.14, 4.5, .12, .05), m.brass, s * .9, 2.85, z + .57); for (let i = 0; i < 4; i++) put(k, round(1, .07, .08, .03), m.oldbrass, 0, 2.3 + i * .16, z + .56);
     tube(k, [[0, 5.3, z], [0, 5.85, z], [0, 6.2, z + .45], [0, 6.1, z + 1], [0, 5.9, z + 1.2]], .25, m.brass); const bell = new THREE.LatheGeometry(P2([[.25, 0], [.28, .1], [.36, .22], [.52, .34], [.64, .38], [.62, .41], [.48, .37], [.3, .22], [.22, 0]]), 32); put(k, bell, m.brass, 0, 5.95, z + 1.15, { rx: Math.PI - .5 }); tube(k, [[0, 5.8, z - .05], [0, 7.4, z - .4], [0, 9.4, z - .95], [0, 19, z - 1]], .15, m.oldbrass, 20);
-    put(k, round(2, .16, 1.3, .06), m.brass, 0, Y - .13, Z.anvil); put(k, round(1.7, .12, 1.1, .05), m.dark, 0, Y - .03, Z.anvil); for (const s of [-1, 1]) put(k, round(.12, .8, .7, .05), m.oldbrass, s * .75, Y - .5, Z.anvil - .3, { rx: -.5 }); put(k, cyl(.12, .15, .5, 16), m.brass, 1.28, Y + .12, Z.anvil); put(k, cyl(.2, .2, .22, 20), m.oldbrass, 1.28, Y + .55, Z.anvil, { rx: H });
+   
   }
   // 상자가 떨어지는 곳
   { const k = new THREE.Group(); k.position.set(X.in, Y, 0); g.add(k); put(k, round(1.9, 2.7, 2.3, .18, 4), m.coral, -.5, .85, 0); put(k, round(2.05, .18, 2.46, .06), m.brass, -.5, 2.22, 0); put(k, round(.12, 1.9, 1.8, .05), m.black, .44, .95, 0); tube(k, [[-.5, 2.2, 0], [-.5, 3.8, 0], [-.7, 5, -.9], [-1.1, 7.6, -2.300], [-1.1, 16, -2.5]], .66, m.brass); for (const y of [2.7, 3.7]) put(k, ringG(.69, .07), m.oldbrass, -.5, y, 0, { rx: H }); }
@@ -65,6 +65,8 @@ export function eyeParts(m) {
   const eye = new THREE.Group(), white = new THREE.MeshBasicMaterial({ color: 0xfff6e2 }), black = new THREE.MeshBasicMaterial({ color: 0x171516 }); put(eye, ball(.7, 30), white); put(eye, new THREE.SphereGeometry(.728, 22, 8, 0, Math.PI * 2, 0, .29), black, 0, 0, 0, { rx: H }); put(eye, ball(.085, 10), white, -.15, .2, .71);
   return { ring: fuse(ringG_), eye: fuse(eye), iris: new THREE.SphereGeometry(.714, 28, 10, 0, Math.PI * 2, 0, .58).rotateX(H), lid: new THREE.SphereGeometry(.785, 32, 12, 0, Math.PI * 2, 0, H) };
 }
+/** 뜯는 문 앞에만 나오는 받침 */
+export function anvil() { const g = new THREE.Group(), c = (x) => new THREE.MeshBasicMaterial({ color: x }), gold = c(0xc8923a), old = c(0x8a5f28); put(g, round(2, .16, 1.3, .06), gold, 0, -.13, 0); put(g, round(1.7, .12, 1.1, .05), c(0x3a302b), 0, -.03, 0); for (const s of [-1, 1]) put(g, round(.12, .8, .7, .05), old, s * .75, -.5, -.3, { rx: -.5 }); return fuse(g); }
 /** 망치. 축에서 위로 뻗은 자루와 놋쇠 머리 */
 export function mallet(m) { const g = new THREE.Group(), w = new THREE.MeshBasicMaterial({ color: 0x8a5631 }), r = new THREE.MeshBasicMaterial({ color: 0xcf4f38 }), d = new THREE.MeshBasicMaterial({ color: 0x2c2725 }); put(g, cyl(.085, .1, 1.7, 14), w, 0, .85, 0); put(g, cyl(.42, .42, .95, 28), r, 0, 1.95, 0, { rz: H }); for (const s of [-1, 1]) put(g, cyl(.47, .47, .16, 28), new THREE.MeshBasicMaterial({ color: 0xe0ad52 }), s * .5, 1.95, 0, { rz: H }); put(g, cyl(.13, .13, .3, 14), d, 0, .02, 0, { rx: H }); return fuse(g); }
 /** 아직 열리지 않은 자리를 덮는 천 */
